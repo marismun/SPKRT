@@ -276,7 +276,7 @@ h3.sub-h{font-size:14px;margin:14px 0 8px;color:var(--brand)}
 
   <section class="card" id="s3">
     <h2><span class="step">3</span>Keluarga sampel</h2>
-    <p class="muted" style="margin-top:-4px">Isi nama kepala keluarga, lalu pilih <b>Eligible</b> atau <b>Tidak eligible</b> (beserta alasannya). Keluarga eligible otomatis masuk daftar foto dokumentasi.</p>
+    <p class="muted" style="margin-top:-4px">Isi nama kepala keluarga, lalu pilih <b>Eligible</b> atau <b>Tidak eligible</b> (beserta alasannya).</p>
     <div class="chips" id="famSum" style="margin-bottom:10px"></div>
     <div id="famBox"></div>
     <div class="row-actions"><button type="button" class="ghost" id="btnAddFam">+ Tambah keluarga</button></div>
@@ -302,9 +302,9 @@ h3.sub-h{font-size:14px;margin:14px 0 8px;color:var(--brand)}
 
   <section class="card" id="s5">
     <h2><span class="step">5</span>Foto dokumentasi <span class="muted" style="font-weight:400">(opsional)</span></h2>
-    <p class="muted" style="margin-top:-4px">Unggah foto untuk tiap gambar, atau lewati dan tempel foto langsung di Word. <b>Foto tidak ikut tersimpan</b> bila halaman ditutup, jadi unggah sesaat sebelum mengunduh laporan.</p>
+    <p class="muted" style="margin-top:-4px">Foto bawaan hanya satu: PML dan PPL bersama Ketua RT. Foto lain bisa ditambahkan lewat tombol di bawah. Unggah foto, atau lewati dan tempel langsung di Word. <b>Foto tidak ikut tersimpan</b> bila halaman ditutup, jadi unggah sesaat sebelum mengunduh laporan.</p>
     <div id="fotoBox"></div>
-    <div class="row-actions"><button type="button" class="ghost" id="btnAddFoto">+ Tambah foto lain</button></div>
+    <div class="row-actions"><button type="button" class="ghost" id="btnAddFoto">+ Tambah foto</button></div>
   </section>
 
   <section class="card">
@@ -409,11 +409,10 @@ function buildModel(s) {
 
   var kendala = String(s.kendala || "").split(/\r?\n/).map(t).filter(Boolean);
 
-  // figur dokumentasi: 1 = PML+PPL bersama Ketua RT, lalu tiap keluarga eligible, lalu foto tambahan
+  // figur dokumentasi: 1 = PML+PPL bersama Ketua RT, lalu foto tambahan dari pengguna
   var figs = [];
   var orang = pml && ppl ? "PML " + pml + " dan PPL " + ppl : "PPL " + (ppl || "…");
   figs.push({ id: "ketua", caption: "Foto " + orang + " bersama Ketua " + lokRtRw(s) + ", " + sapa(s.ketuaSapaan) + " " + (t(s.ketuaNama) || "…") });
-  elig.forEach(function (f) { figs.push({ id: f.id, caption: "Foto PPL " + (ppl || "…") + " bersama " + sapa(f.sapaan) + " " + t(f.nama) }); });
   (s.fotoExtra || []).forEach(function (x) { figs.push({ id: x.id, caption: t(x.caption) || "…" }); });
 
   return {
@@ -643,16 +642,16 @@ function renderFam() {
   state.keluarga.forEach(function (f, i) {
     var row = el("div", { class: "fam" + (f.status === "tidak" ? " no" : "") });
     var nm = el("input", { type: "text", autocomplete: "off", placeholder: "Nama kepala keluarga", "aria-label": "Nama keluarga " + (i + 1) }); nm.value = f.nama;
-    nm.addEventListener("input", function () { f.nama = nm.value; save(); schedule(); scheduleFoto(); sumFam(); });
+    nm.addEventListener("input", function () { f.nama = nm.value; save(); schedule(); sumFam(); });
     var del = el("button", { type: "button", class: "x", "aria-label": "Hapus keluarga " + (i + 1), title: "Hapus", text: "✕" });
-    del.addEventListener("click", function () { state.keluarga.splice(i, 1); delete photos[f.id]; save(); renderFam(); renderFoto(); schedule(); });
+    del.addEventListener("click", function () { state.keluarga.splice(i, 1); save(); renderFam(); schedule(); });
     row.appendChild(el("div", { class: "fam-h" }, [el("span", { class: "fam-no", text: String(i + 1) }), nm, del]));
     var sap = el("select", { "aria-label": "Sapaan" }, [el("option", { value: "Bapak", text: "Bapak" }), el("option", { value: "Ibu", text: "Ibu" })]); sap.value = f.sapaan || "Bapak";
-    sap.addEventListener("change", function () { f.sapaan = sap.value; save(); schedule(); scheduleFoto(); });
+    sap.addEventListener("change", function () { f.sapaan = sap.value; save(); schedule(); });
     var chips = el("div", { class: "chips" });
     [["eligible", "Eligible"], ["tidak", "Tidak eligible"]].forEach(function (o) {
       var rd = el("input", { type: "radio", name: "st" + f.id }); rd.checked = (f.status === "tidak") === (o[0] === "tidak");
-      rd.addEventListener("change", function () { f.status = o[0]; save(); renderFam(); renderFoto(); schedule(); });
+      rd.addEventListener("change", function () { f.status = o[0]; save(); renderFam(); schedule(); });
       chips.appendChild(el("label", { class: "chip" + (rd.checked ? " on" : "") }, [rd, o[1]]));
     });
     row.appendChild(el("div", { class: "fam-r" }, [sap, chips]));
@@ -677,7 +676,7 @@ function sumFam() {
   s.appendChild(el("span", { class: "chip", text: tk + " tidak eligible" }));
 }
 $("btnAddFam").addEventListener("click", function () {
-  state.keluarga.push(newFam()); save(); renderFam(); renderFoto(); schedule();
+  state.keluarga.push(newFam()); save(); renderFam(); schedule();
   var ins = document.querySelectorAll("#famBox .fam-h input"); if (ins.length) ins[ins.length - 1].focus();
 });
 function bulk(status) {
@@ -688,7 +687,7 @@ function bulk(status) {
     if (m) { sap = /^(ibu|bu)$/i.test(m[1]) ? "Ibu" : "Bapak"; l = m[2]; }
     state.keluarga.push(newFam(l, status, sap));
   });
-  $("bulkTxt").value = ""; save(); renderFam(); renderFoto(); schedule();
+  $("bulkTxt").value = ""; save(); renderFam(); schedule();
 }
 $("btnBulkE").addEventListener("click", function () { bulk("eligible"); });
 $("btnBulkT").addEventListener("click", function () { bulk("tidak"); });
@@ -740,7 +739,7 @@ function renderFoto() {
     var info = el("div", { class: "ft-t" });
     if (isExtra) {
       var x = state.fotoExtra.filter(function (q) { return q.id === f.id; })[0];
-      var cap = el("input", { type: "text", autocomplete: "off", placeholder: "Keterangan foto, mis. Suasana RT 08", "aria-label": "Keterangan foto" }); cap.value = x.caption || "";
+      var cap = el("input", { type: "text", autocomplete: "off", placeholder: "Keterangan foto, mis. Foto PPL Andi bersama Bapak Yusuf", "aria-label": "Keterangan foto" }); cap.value = x.caption || "";
       cap.addEventListener("input", function () { x.caption = cap.value; save(); schedule(); });
       var del = el("button", { type: "button", text: "Hapus gambar ini" });
       del.addEventListener("click", function () { state.fotoExtra = state.fotoExtra.filter(function (q) { return q.id !== f.id; }); delete photos[f.id]; save(); renderFoto(); schedule(); });
